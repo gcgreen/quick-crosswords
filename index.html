@@ -474,627 +474,583 @@
 
   <input type="text" id="mobile-key-sink" class="hidden-input" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" />
 
-  <script>
-    const STORAGE_PREFIX = 'gq_crossword_v1_';
+<script>
+(() => {
+  const STORAGE_PREFIX = "guardian_quick_v1_";
+  const localPuzzles = new Map();
+  let manifest = [];
+  let currentPuzzle = null;
+  let rows = 13, cols = 13;
+  let cells = [];
+  let entriesById = new Map();
+  let userGrid = {};
+  let errorSet = new Set();
+  let selected = { x: 0, y: 0 };
+  let activeDirection = "across";
+  let activeEntryId = null;
 
-    let manifest = [];
-    let localPuzzleMap = new Map();
-    let currentPuzzle = null;
-    let gridState = []; // 2D array: { isBlack, solution, letter, number, acrossId, downId, incorrect, checked, revealed }
-    let entriesById = new Map();
-    let activeCell = { r: 0, c: 0 };
-    let activeDirection = 'across'; // 'across' | 'down'
+  const els = {
+    select: document.getElementById("puzzle-select"),
+    prevBtn: document.getElementById("prev-btn"),
+    nextBtn: document.getElementById("next-btn"),
+    randomBtn: document.getElementById("random-btn"),
+    fileInput: document.getElementById("local-file-input"),
+    emptyState: document.getElementById("empty-state"),
+    player: document.getElementById("player-container"),
+    title: document.getElementById("puzzle-title"),
+    date: document.getElementById("puzzle-date"),
+    statusBadge: document.getElementById("status-badge"),
+    activeClue: document.getElementById("active-clue-text"),
+    toggleDirBtn: document.getElementById("toggle-dir-btn"),
+    grid: document.getElementById("grid"),
+    cluesAcross: document.getElementById("clues-across"),
+    cluesDown: document.getElementById("clues-down"),
+    mobileInput: document.getElementById("mobile-input"),
+    moreMenu: document.getElementById("more-menu"),
+  };
 
-    const selectEl = document.getElementById('puzzle-select');
-    const metaEl = document.getElementById('puzzle-meta');
-    const solvedBadgeEl = document.getElementById('solved-badge');
-    const gridEl = document.getElementById('grid');
-    const acrossListEl = document.getElementById('clues-across');
-    const downListEl = document.getElementById('clues-down');
-    const activeClueTextEl = document.getElementById('active-clue-text');
-    const mobileInput = document.getElementById('mobile-key-sink');
-    const moreMenu = document.getElementById('more-menu');
+  function getSavedState(id) {
+    try {
+      const raw = localStorage.getItem(STORAGE_PREFIX + id);
+      return raw ? JSON.parse(raw) : { grid: {}, solved: false };
+    } catch {
+      return { grid: {}, solved: false };
+    }
+  }
 
-    async function init() {
-      bindGlobalEvents();
-      try {
-        const res = await fetch('index.json');
-        if (!res.ok) throw new Error('No index.json');
-        const data = await res.json();
-        manifest = Array.isArray(data) ? data : (data.puzzles || []);
-        manifest.sort((a, b) => Number(b.number || b.id) - Number(a.number || a.id));
-        populateSelector();
-        if (manifest.length > 0) {
-          const hashId = location.hash.replace('#', '');
-          const initial = manifest.find(p => String(p.number || p.id) === hashId) || manifest[0];
-          await loadPuzzleByMeta(initial);
-        }
-      } catch (err) {
-        metaEl.textContent = 'Offline mode — click "Load JSONs" to open local files';
+  function saveState() {
+    if (!currentPuzzle) return;
+    const solved = checkIfSolved();
+    localStorage.setItem(STORAGE_PREFIX + currentPuzzle.number, JSON.stringify({
+      grid: userGrid,
+      solved
+    }));
+    updateStatusBadge(solved);
+    refreshSelectLabels();
+  }
+
+  function checkIfSolved() {
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const cell = cells[y][x];
+        if (!cell) continue;
+        if ((userGrid[`${x},${y}`] || "") !== cell.solution) return false;
       }
     }
+    return true;
+  }
 
-    function populateSelector() {
-      selectEl.innerHTML = '';
-      manifest.forEach(item => {
-        const id = String(item.number || item.id);
-        const opt = document.createElement('option');
-        opt.value = id;
-        const dateStr = item.date ? ` (${formatDate(item.date)})` : '';
-        const saved = getSavedProgress(id);
-        const mark = saved && saved.solved ? '✓ ' : '';
-        opt.textContent = `${mark}No. ${id}${dateStr}`;
-        selectEl.appendChild(opt);
-      });
+  function updateStatusBadge(solved) {
+    els.statusBadge.textContent = solved ? "Solved" : "In progress";
+    els.statusBadge.classList.toggle("solved", solved);
+  }
+
+  function populateSelect() {
+    const currentVal = els.select.value;
+    els.select.innerHTML = "";
+    manifest.forEach(item => {
+      const state = getSavedState(item.id);
+      const opt = document.createElement("option");
+      opt.value = item.id;
+      const mark = state.solved ? "✓ " : "";
+      const dateStr = item.date ? ` (${item.date})` : "";
+      opt.textContent = `${mark}#${item.id}${dateStr}`;
+      els.select.appendChild(opt);
+    });
+    if (currentVal && manifest.some(m => String(m.id) === String(currentVal))) {
+      els.select.value = currentVal;
     }
+  }
 
-    function formatDate(raw) {
-      if (!raw) return '';
-      const d = new Date(raw);
-      if (isNaN(d.getTime())) return raw;
-      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  function refreshSelectLabels() {
+    Array.from(els.select.options).forEach(opt => {
+      const item = manifest.find(m => String(m.id) === opt.value);
+      if (!item) return;
+      const state = getSavedState(item.id);
+      const mark = state.solved ? "✓ " : "";
+      const dateStr = item.date ? ` (${item.date})` : "";
+      opt.textContent = `${mark}#${item.id}${dateStr}`;
+    });
+  }
+
+  async function initManifest() {
+    try {
+      const resp = await fetch("index.json");
+      if (!resp.ok) throw new Error(`index.json returned HTTP ${resp.status}`);
+      const raw = await resp.json();
+      manifest = Object.values(raw).sort((a, b) => b.id - a.id);
+      if (manifest.length === 0) {
+        throw new Error("index.json is empty");
+      }
+      populateSelect();
+      await loadPuzzle(manifest[0].id);
+    } catch (err) {
+      console.warn("Manifest load fallback:", err.message);
+      els.emptyState.hidden = false;
+      els.player.hidden = true;
     }
+  }
 
-    async function loadPuzzleByMeta(item) {
-      const id = String(item.number || item.id);
-      selectEl.value = id;
-      location.hash = id;
-
-      if (localPuzzleMap.has(id)) {
-        renderPuzzle(localPuzzleMap.get(id));
+  async function loadPuzzle(id) {
+    let data = localPuzzles.get(Number(id));
+    if (!data) {
+      const resp = await fetch(`puzzles/${id}.json`);
+      if (!resp.ok) {
+        console.error(`Failed to load puzzles/${id}.json (HTTP ${resp.status})`);
+        els.emptyState.hidden = false;
         return;
       }
-
-      const path = item.file || `puzzles/${id}.json`;
-      try {
-        const res = await fetch(path);
-        if (!res.ok) throw new Error('Fetch failed');
-        const puzzle = await res.json();
-        renderPuzzle(puzzle);
-      } catch (e) {
-        metaEl.textContent = `Could not load puzzle ${id}`;
-      }
+      data = await resp.json();
     }
 
-    function renderPuzzle(raw) {
-      const puzzle = raw.crossword ? raw.crossword : raw;
-      currentPuzzle = puzzle;
+    currentPuzzle = data;
+    els.select.value = String(data.number);
+    els.emptyState.hidden = true;
+    els.player.hidden = false;
 
-      const id = String(puzzle.number || puzzle.id || '');
-      const cols = puzzle.dimensions?.cols || 13;
-      const rows = puzzle.dimensions?.rows || 13;
-      const dateText = puzzle.date ? formatDate(puzzle.date) : '';
-      const setterText = puzzle.creator?.name ? ` • Set by ${puzzle.creator.name}` : '';
-      metaEl.textContent = `No. ${id}${dateText ? ' • ' + dateText : ''}${setterText}`;
+    rows = data.dimensions?.rows || 13;
+    cols = data.dimensions?.cols || 13;
+    cells = Array.from({ length: rows }, () => Array(cols).fill(null));
+    entriesById.clear();
+    errorSet.clear();
 
-      entriesById.clear();
-      gridState = Array.from({ length: rows }, () =>
-        Array.from({ length: cols }, () => ({
-          isBlack: true,
-          solution: '',
-          letter: '',
-          number: null,
-          acrossId: null,
-          downId: null,
-          incorrect: false,
-          checked: false,
-          revealed: false
-        }))
-      );
+    const saved = getSavedState(data.number);
+    userGrid = { ...saved.grid };
 
-      (puzzle.entries || []).forEach(entry => {
-        entriesById.set(entry.id, entry);
-        const dir = entry.direction;
-        const startX = entry.position.x;
-        const startY = entry.position.y;
-        const sol = (entry.solution || '').toUpperCase();
+    data.entries.forEach(entry => {
+      entriesById.set(entry.id, entry);
+      const solutionLetters = (entry.solution || "").toUpperCase().replace(/[^A-Z]/g, "");
+      const { x: startX, y: startY } = entry.position;
 
-        for (let i = 0; i < entry.length; i++) {
-          const c = dir === 'across' ? startX + i : startX;
-          const r = dir === 'down' ? startY + i : startY;
-          if (r >= 0 && r < rows && c >= 0 && c < cols) {
-            const cell = gridState[r][c];
-            cell.isBlack = false;
-            if (sol[i]) cell.solution = sol[i];
-            if (i === 0 && entry.number) cell.number = entry.number;
-            if (dir === 'across') cell.acrossId = entry.id;
-            if (dir === 'down') cell.downId = entry.id;
-          }
-        }
-      });
-
-      // Restore saved progress
-      const saved = getSavedProgress(id);
-      if (saved && Array.isArray(saved.cells)) {
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const sc = saved.cells[r]?.[c];
-            if (sc && !gridState[r][c].isBlack) {
-              gridState[r][c].letter = sc.letter || '';
-              gridState[r][c].checked = !!sc.checked;
-              gridState[r][c].revealed = !!sc.revealed;
-              gridState[r][c].incorrect = !!sc.incorrect;
-            }
-          }
-        }
-      }
-
-      buildGridDOM(rows, cols);
-      buildCluesDOM(puzzle.entries || []);
-
-      // Select first white cell
-      outer: for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (!gridState[r][c].isBlack) {
-            activeCell = { r, c };
-            activeDirection = gridState[r][c].acrossId ? 'across' : 'down';
-            break outer;
-          }
-        }
-      }
-
-      updateSelectionUI();
-      checkSolvedStatus(false);
-    }
-
-    function buildGridDOM(rows, cols) {
-      gridEl.innerHTML = '';
-      gridEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const cellData = gridState[r][c];
-          const div = document.createElement('div');
-          div.className = 'cell' + (cellData.isBlack ? ' black' : '');
-          div.dataset.r = r;
-          div.dataset.c = c;
-
-          if (!cellData.isBlack) {
-            if (cellData.number) {
-              const numSpan = document.createElement('span');
-              numSpan.className = 'cell-number';
-              numSpan.textContent = cellData.number;
-              div.appendChild(numSpan);
-            }
-            const letSpan = document.createElement('span');
-            letSpan.className = 'cell-letter';
-            letSpan.textContent = cellData.letter;
-            div.appendChild(letSpan);
-
-            div.addEventListener('click', () => handleCellClick(r, c));
-          }
-          gridEl.appendChild(div);
-        }
-      }
-    }
-
-    function buildCluesDOM(entries) {
-      acrossListEl.innerHTML = '';
-      downListEl.innerHTML = '';
-
-      const across = entries.filter(e => e.direction === 'across').sort((a, b) => a.number - b.number);
-      const down = entries.filter(e => e.direction === 'down').sort((a, b) => a.number - b.number);
-
-      const renderList = (list, container) => {
-        list.forEach(entry => {
-          const li = document.createElement('li');
-          li.className = 'clue-item';
-          li.dataset.entryId = entry.id;
-
-          const num = document.createElement('span');
-          num.className = 'clue-num';
-          num.textContent = `${entry.number}.`;
-
-          const text = document.createElement('span');
-          text.innerHTML = entry.clue;
-
-          li.appendChild(num);
-          li.appendChild(text);
-          li.addEventListener('click', () => selectEntry(entry.id));
-          container.appendChild(li);
-        });
-      };
-
-      renderList(across, acrossListEl);
-      renderList(down, downListEl);
-    }
-
-    function getActiveEntryId() {
-      const cell = gridState[activeCell.r]?.[activeCell.c];
-      if (!cell || cell.isBlack) return null;
-      if (activeDirection === 'across' && cell.acrossId) return cell.acrossId;
-      if (activeDirection === 'down' && cell.downId) return cell.downId;
-      return cell.acrossId || cell.downId;
-    }
-
-    function getGroupEntryIds(entryId) {
-      const entry = entriesById.get(entryId);
-      if (!entry) return [];
-      if (Array.isArray(entry.group) && entry.group.length > 0) return entry.group;
-      return [entryId];
-    }
-
-    function getCellsForEntry(entryId) {
-      const entry = entriesById.get(entryId);
-      if (!entry) return [];
-      const coords = [];
       for (let i = 0; i < entry.length; i++) {
-        const c = entry.direction === 'across' ? entry.position.x + i : entry.position.x;
-        const r = entry.direction === 'down' ? entry.position.y + i : entry.position.y;
-        if (gridState[r]?.[c] && !gridState[r][c].isBlack) {
-          coords.push({ r, c });
+        const x = entry.direction === "across" ? startX + i : startX;
+        const y = entry.direction === "down" ? startY + i : startY;
+        if (!cells[y] || y >= rows || x >= cols) continue;
+
+        if (!cells[y][x]) {
+          cells[y][x] = {
+            x,
+            y,
+            number: null,
+            solution: solutionLetters[i] || "",
+            entries: []
+          };
         }
+        if (i === 0 && entry.number) {
+          cells[y][x].number = entry.number;
+        }
+        cells[y][x].entries.push(entry.id);
       }
-      return coords;
+    });
+
+    els.title.textContent = data.name || `Quick crossword No ${data.number}`;
+    if (data.date) {
+      const d = new Date(data.date);
+      els.date.textContent = isNaN(d) ? "" : d.toLocaleDateString("en-GB", {
+        weekday: "short", day: "numeric", month: "short", year: "numeric"
+      });
+    } else {
+      els.date.textContent = "";
     }
 
-    function handleCellClick(r, c) {
-      const cell = gridState[r][c];
-      if (cell.isBlack) return;
+    renderGrid();
+    renderClues();
+    updateStatusBadge(saved.solved);
 
-      if (activeCell.r === r && activeCell.c === c) {
-        if (cell.acrossId && cell.downId) {
-          activeDirection = activeDirection === 'across' ? 'down' : 'across';
+    const firstEntry = data.entries.find(e => e.direction === "across") || data.entries[0];
+    if (firstEntry) {
+      selectEntry(firstEntry.id, firstEntry.position.x, firstEntry.position.y);
+    }
+  }
+
+  function renderGrid() {
+    els.grid.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+    els.grid.innerHTML = "";
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const cellData = cells[y][x];
+        const div = document.createElement("div");
+        div.className = "cell" + (cellData ? " open" : "");
+        div.dataset.x = x;
+        div.dataset.y = y;
+
+        if (cellData) {
+          if (cellData.number) {
+            const numSpan = document.createElement("span");
+            numSpan.className = "cell-num";
+            numSpan.textContent = cellData.number;
+            div.appendChild(numSpan);
+          }
+          const letterSpan = document.createElement("span");
+          letterSpan.className = "cell-letter";
+          letterSpan.textContent = userGrid[`${x},${y}`] || "";
+          div.appendChild(letterSpan);
+
+          div.addEventListener("click", () => handleCellClick(x, y));
         }
+
+        els.grid.appendChild(div);
+      }
+    }
+  }
+
+  function revealEntry(entry) {
+    if (!entry) return;
+    getGroupCells(entry).forEach(({ x, y }) => {
+      const key = `${x},${y}`;
+      userGrid[key] = cells[y][x].solution;
+      errorSet.delete(key);
+    });
+    saveState();
+    updateHighlights();
+  }
+
+  function renderClues() {
+    els.cluesAcross.innerHTML = "";
+    els.cluesDown.innerHTML = "";
+
+    const sorted = [...currentPuzzle.entries].sort((a, b) => a.number - b.number);
+    sorted.forEach(entry => {
+      if (entry.group && entry.group[0] !== entry.id) return;
+
+      const li = document.createElement("li");
+      li.className = "clue-item";
+      li.dataset.entryId = entry.id;
+
+      const mainSpan = document.createElement("span");
+      mainSpan.className = "clue-main";
+
+      const num = document.createElement("span");
+      num.className = "clue-num";
+      num.textContent = entry.number;
+
+      const text = document.createElement("span");
+      text.className = "clue-body";
+      text.innerHTML = entry.clue;
+
+      mainSpan.append(num, text);
+
+      const showBtn = document.createElement("button");
+      showBtn.type = "button";
+      showBtn.className = "clue-show-btn";
+      showBtn.textContent = "show";
+      showBtn.title = `Reveal ${entry.number} ${entry.direction}`;
+      showBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        selectEntry(entry.id, entry.position.x, entry.position.y);
+        revealEntry(entry);
+        focusInput();
+      });
+
+      li.append(mainSpan, showBtn);
+      li.addEventListener("click", () => {
+        selectEntry(entry.id, entry.position.x, entry.position.y);
+        focusInput();
+      });
+
+      if (entry.direction === "across") {
+        els.cluesAcross.appendChild(li);
       } else {
-        activeCell = { r, c };
-        if (activeDirection === 'across' && !cell.acrossId && cell.downId) {
-          activeDirection = 'down';
-        } else if (activeDirection === 'down' && !cell.downId && cell.acrossId) {
-          activeDirection = 'across';
-        }
+        els.cluesDown.appendChild(li);
       }
+    });
+  }
 
-      mobileInput.focus({ preventScroll: true });
-      updateSelectionUI();
+  function getGroupCells(entry) {
+    const groupIds = entry.group && entry.group.length ? entry.group : [entry.id];
+    const coords = [];
+    groupIds.forEach(gid => {
+      const seg = entriesById.get(gid);
+      if (!seg) return;
+      for (let i = 0; i < seg.length; i++) {
+        const x = seg.direction === "across" ? seg.position.x + i : seg.position.x;
+        const y = seg.direction === "down" ? seg.position.y + i : seg.position.y;
+        coords.push({ x, y });
+      }
+    });
+    return coords;
+  }
+
+  function handleCellClick(x, y) {
+    const cell = cells[y][x];
+    if (!cell || !cell.entries.length) return;
+
+    if (selected.x === x && selected.y === y && cell.entries.length > 1) {
+      const otherId = cell.entries.find(id => id !== activeEntryId) || cell.entries[0];
+      selectEntry(otherId, x, y);
+    } else {
+      const matchingDir = cell.entries.find(id => entriesById.get(id)?.direction === activeDirection);
+      const chosenId = matchingDir || cell.entries[0];
+      selectEntry(chosenId, x, y);
+    }
+    focusInput();
+  }
+
+  function selectEntry(entryId, x, y) {
+    const entry = entriesById.get(entryId);
+    if (!entry) return;
+
+    activeEntryId = entry.group ? entry.group[0] : entry.id;
+    activeDirection = entry.direction;
+    selected = { x, y };
+    updateHighlights();
+  }
+
+  function updateHighlights() {
+    const primaryEntry = entriesById.get(activeEntryId);
+    const wordCoords = primaryEntry ? getGroupCells(primaryEntry) : [];
+    const wordSet = new Set(wordCoords.map(c => `${c.x},${c.y}`));
+
+    document.querySelectorAll(".cell.open").forEach(el => {
+      const key = `${el.dataset.x},${el.dataset.y}`;
+      el.classList.toggle("in-word", wordSet.has(key));
+      el.classList.toggle("selected", Number(el.dataset.x) === selected.x && Number(el.dataset.y) === selected.y);
+      el.classList.toggle("error", errorSet.has(key));
+      const letterEl = el.querySelector(".cell-letter");
+      if (letterEl) letterEl.textContent = userGrid[key] || "";
+    });
+
+    document.querySelectorAll(".clue-item").forEach(li => {
+      const eid = li.dataset.entryId;
+      li.classList.toggle("active", eid === activeEntryId);
+      const ent = entriesById.get(eid);
+      if (ent) {
+        const filled = getGroupCells(ent).every(c => Boolean(userGrid[`${c.x},${c.y}`]));
+        li.classList.toggle("filled", filled);
+      }
+    });
+
+    if (primaryEntry) {
+      const dirLabel = primaryEntry.direction === "across" ? "A" : "D";
+      els.activeClue.innerHTML = `<strong>${primaryEntry.number}${dirLabel}.</strong> ${primaryEntry.clue}`;
+    }
+  }
+
+  function moveWithinWord(step) {
+    const primaryEntry = entriesById.get(activeEntryId);
+    if (!primaryEntry) return;
+    const coords = getGroupCells(primaryEntry);
+    const idx = coords.findIndex(c => c.x === selected.x && c.y === selected.y);
+    const next = coords[idx + step];
+    if (next) {
+      selected = { x: next.x, y: next.y };
+      updateHighlights();
+    }
+  }
+
+  function moveArrow(dx, dy) {
+    let nx = selected.x + dx;
+    let ny = selected.y + dy;
+    while (nx >= 0 && nx < cols && ny >= 0 && ny < rows) {
+      if (cells[ny][nx]) {
+        const desiredDir = dx !== 0 ? "across" : "down";
+        const cell = cells[ny][nx];
+        const match = cell.entries.find(id => entriesById.get(id)?.direction === desiredDir) || cell.entries[0];
+        selectEntry(match, nx, ny);
+        return;
+      }
+      nx += dx;
+      ny += dy;
+    }
+  }
+
+  function setLetter(letter) {
+    const key = `${selected.x},${selected.y}`;
+    userGrid[key] = letter;
+    errorSet.delete(key);
+    saveState();
+    moveWithinWord(1);
+  }
+
+  function handleBackspace() {
+    const key = `${selected.x},${selected.y}`;
+    if (userGrid[key]) {
+      delete userGrid[key];
+      errorSet.delete(key);
+      saveState();
+      updateHighlights();
+    } else {
+      moveWithinWord(-1);
+      const prevKey = `${selected.x},${selected.y}`;
+      delete userGrid[prevKey];
+      errorSet.delete(prevKey);
+      saveState();
+      updateHighlights();
+    }
+  }
+
+  function focusInput() {
+    els.mobileInput.focus({ preventScroll: true });
+  }
+
+  document.addEventListener("keydown", e => {
+    if (!currentPuzzle) return;
+    if (["SELECT", "INPUT"].includes(document.activeElement?.tagName) && document.activeElement !== els.mobileInput) {
+      return;
     }
 
-    function selectEntry(entryId) {
-      const entry = entriesById.get(entryId);
-      if (!entry) return;
-      activeDirection = entry.direction;
-      activeCell = { r: entry.position.y, c: entry.position.x };
-      mobileInput.focus({ preventScroll: true });
-      updateSelectionUI();
+    if (/^[a-zA-Z]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      setLetter(e.key.toUpperCase());
+    } else if (e.key === "Backspace" || e.key === "Delete") {
+      e.preventDefault();
+      handleBackspace();
+    } else if (e.key === " ") {
+      e.preventDefault();
+      handleCellClick(selected.x, selected.y);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      moveArrow(1, 0);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      moveArrow(-1, 0);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      moveArrow(0, 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      moveArrow(0, -1);
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      cycleClue(e.shiftKey ? -1 : 1);
     }
+  });
 
-    function updateSelectionUI() {
-      const primaryId = getActiveEntryId();
-      const groupIds = getGroupEntryIds(primaryId);
-      const highlightedCoords = new Set();
+  els.mobileInput.addEventListener("input", e => {
+    const val = (e.target.value || "").replace(/[^a-zA-Z]/g, "");
+    if (val) {
+      setLetter(val.slice(-1).toUpperCase());
+    }
+    e.target.value = "";
+  });
 
-      groupIds.forEach(gid => {
-        getCellsForEntry(gid).forEach(pt => highlightedCoords.add(`${pt.r},${pt.c}`));
+  function cycleClue(step) {
+    const playable = currentPuzzle.entries.filter(e => !e.group || e.group[0] === e.id);
+    const idx = playable.findIndex(e => e.id === activeEntryId);
+    const next = playable[(idx + step + playable.length) % playable.length];
+    if (next) {
+      selectEntry(next.id, next.position.x, next.position.y);
+    }
+  }
+
+  function getTargetCoords(scope) {
+    if (scope === "letter") return [{ x: selected.x, y: selected.y }];
+    if (scope === "word") {
+      const ent = entriesById.get(activeEntryId);
+      return ent ? getGroupCells(ent) : [];
+    }
+    const all = [];
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        if (cells[y][x]) all.push({ x, y });
+      }
+    }
+    return all;
+  }
+
+  document.querySelector(".toolbar").addEventListener("click", e => {
+    const action = e.target.dataset.action;
+    if (!action || !currentPuzzle) return;
+
+    els.moreMenu.open = false;
+
+    if (action.startsWith("check-")) {
+      const coords = getTargetCoords(action.replace("check-", ""));
+      coords.forEach(({ x, y }) => {
+        const key = `${x},${y}`;
+        const val = userGrid[key];
+        if (val && val !== cells[y][x].solution) {
+          errorSet.add(key);
+        } else {
+          errorSet.delete(key);
+        }
       });
-
-      const cellEls = gridEl.querySelectorAll('.cell');
-      cellEls.forEach(el => {
-        const r = Number(el.dataset.r);
-        const c = Number(el.dataset.c);
-        const data = gridState[r][c];
-        if (data.isBlack) return;
-
-        el.classList.toggle('active', r === activeCell.r && c === activeCell.c);
-        el.classList.toggle('in-word', highlightedCoords.has(`${r},${c}`));
-        el.classList.toggle('incorrect', !!data.incorrect);
-        el.classList.toggle('checked', !!data.checked);
-        el.classList.toggle('revealed', !!data.revealed);
-
-        const letSpan = el.querySelector('.cell-letter');
-        if (letSpan) letSpan.textContent = data.letter;
+      updateHighlights();
+    } else if (action.startsWith("reveal-")) {
+      const coords = getTargetCoords(action.replace("reveal-", ""));
+      coords.forEach(({ x, y }) => {
+        const key = `${x},${y}`;
+        userGrid[key] = cells[y][x].solution;
+        errorSet.delete(key);
       });
-
-      document.querySelectorAll('.clue-item').forEach(li => {
-        const eid = li.dataset.entryId;
-        li.classList.toggle('active', eid === primaryId);
-        li.classList.toggle('linked', eid !== primaryId && groupIds.includes(eid));
-        if (eid === primaryId) {
-          li.scrollIntoView({ block: 'nearest' });
-        }
-      });
-
-      const activeEntry = entriesById.get(primaryId);
-      if (activeEntry) {
-        const dirLabel = activeEntry.direction === 'across' ? 'A' : 'D';
-        activeClueTextEl.innerHTML = `<strong>${activeEntry.number}${dirLabel}</strong> ${activeEntry.clue}`;
-      } else {
-        activeClueTextEl.textContent = 'Select a cell or clue to begin.';
-      }
+      saveState();
+      updateHighlights();
+    } else if (action === "clear-all") {
+      if (!confirm("Clear all letters in this puzzle?")) return;
+      userGrid = {};
+      errorSet.clear();
+      saveState();
+      updateHighlights();
     }
+  });
 
-    function inputLetter(char) {
-      const cell = gridState[activeCell.r]?.[activeCell.c];
-      if (!cell || cell.isBlack) return;
-
-      cell.letter = char.toUpperCase();
-      cell.incorrect = false;
-      cell.checked = false;
-      cell.revealed = false;
-
-      advanceCursor(1);
-      updateSelectionUI();
-      saveProgress();
-      checkSolvedStatus(true);
+  document.addEventListener("click", e => {
+    if (els.moreMenu && !els.moreMenu.contains(e.target)) {
+      els.moreMenu.open = false;
     }
+  });
 
-    function advanceCursor(step) {
-      const primaryId = getActiveEntryId();
-      const groupIds = getGroupEntryIds(primaryId);
-      const sequence = [];
-      groupIds.forEach(gid => {
-        getCellsForEntry(gid).forEach(pt => sequence.push(pt));
-      });
+  els.toggleDirBtn.addEventListener("click", () => {
+    handleCellClick(selected.x, selected.y);
+  });
 
-      const idx = sequence.findIndex(pt => pt.r === activeCell.r && pt.c === activeCell.c);
-      if (idx === -1) return;
+  els.select.addEventListener("change", () => {
+    loadPuzzle(els.select.value);
+  });
 
-      const nextIdx = idx + step;
-      if (nextIdx >= 0 && nextIdx < sequence.length) {
-        activeCell = { r: sequence[nextIdx].r, c: sequence[nextIdx].c };
-        const nextEntry = entriesById.get(
-          activeDirection === 'across'
-            ? (gridState[activeCell.r][activeCell.c].acrossId || gridState[activeCell.r][activeCell.c].downId)
-            : (gridState[activeCell.r][activeCell.c].downId || gridState[activeCell.r][activeCell.c].acrossId)
-        );
-        if (nextEntry) activeDirection = nextEntry.direction;
-      }
+  els.prevBtn.addEventListener("click", () => {
+    const idx = manifest.findIndex(m => String(m.id) === els.select.value);
+    if (idx >= 0 && idx < manifest.length - 1) {
+      loadPuzzle(manifest[idx + 1].id);
     }
+  });
 
-    function moveArrow(dr, dc) {
-      const rows = gridState.length;
-      const cols = gridState[0]?.length || 0;
-      let r = activeCell.r + dr;
-      let c = activeCell.c + dc;
-
-      while (r >= 0 && r < rows && c >= 0 && c < cols) {
-        if (!gridState[r][c].isBlack) {
-          activeCell = { r, c };
-          if (dc !== 0 && gridState[r][c].acrossId) activeDirection = 'across';
-          if (dr !== 0 && gridState[r][c].downId) activeDirection = 'down';
-          updateSelectionUI();
-          return;
-        }
-        r += dr;
-        c += dc;
-      }
+  els.nextBtn.addEventListener("click", () => {
+    const idx = manifest.findIndex(m => String(m.id) === els.select.value);
+    if (idx > 0) {
+      loadPuzzle(manifest[idx - 1].id);
     }
+  });
 
-    function runToolbarAction(action) {
-      moreMenu.removeAttribute('open');
-      if (!currentPuzzle) return;
+  els.randomBtn.addEventListener("click", () => {
+    if (!manifest.length) return;
+    const unsolved = manifest.filter(m => !getSavedState(m.id).solved);
+    const pool = unsolved.length ? unsolved : manifest;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    loadPuzzle(pick.id);
+  });
 
-      const primaryId = getActiveEntryId();
-      const groupIds = getGroupEntryIds(primaryId);
+  els.fileInput.addEventListener("change", async e => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
 
-      const getTargetCoords = (scope) => {
-        if (scope === 'letter') return [{ r: activeCell.r, c: activeCell.c }];
-        if (scope === 'word') {
-          const pts = [];
-          groupIds.forEach(gid => getCellsForEntry(gid).forEach(pt => pts.push(pt)));
-          return pts;
-        }
-        const all = [];
-        for (let r = 0; r < gridState.length; r++) {
-          for (let c = 0; c < gridState[0].length; c++) {
-            if (!gridState[r][c].isBlack) all.push({ r, c });
-          }
-        }
-        return all;
-      };
-
-      if (action.startsWith('check-')) {
-        const scope = action.replace('check-', '');
-        getTargetCoords(scope).forEach(({ r, c }) => {
-          const cell = gridState[r][c];
-          if (!cell.letter) return;
-          cell.checked = true;
-          cell.incorrect = cell.solution && cell.letter !== cell.solution;
-        });
-      } else if (action.startsWith('reveal-')) {
-        const scope = action.replace('reveal-', '');
-        getTargetCoords(scope).forEach(({ r, c }) => {
-          const cell = gridState[r][c];
-          if (cell.solution) {
-            cell.letter = cell.solution;
-            cell.revealed = true;
-            cell.incorrect = false;
-          }
-        });
-      } else if (action === 'clear-all') {
-        getTargetCoords('all').forEach(({ r, c }) => {
-          const cell = gridState[r][c];
-          cell.letter = '';
-          cell.incorrect = false;
-          cell.checked = false;
-          cell.revealed = false;
-        });
-      }
-
-      updateSelectionUI();
-      saveProgress();
-      checkSolvedStatus(true);
-    }
-
-    function checkSolvedStatus(refreshDropdown) {
-      if (!currentPuzzle) return false;
-      let hasLetters = false;
-      let allMatch = true;
-
-      for (let r = 0; r < gridState.length; r++) {
-        for (let c = 0; c < gridState[0].length; c++) {
-          const cell = gridState[r][c];
-          if (cell.isBlack) continue;
-          hasLetters = true;
-          if (!cell.solution || cell.letter !== cell.solution) {
-            allMatch = false;
-            break;
-          }
-        }
-      }
-
-      const solved = hasLetters && allMatch;
-      solvedBadgeEl.textContent = solved ? 'Solved' : 'Unsolved';
-      solvedBadgeEl.classList.toggle('solved', solved);
-
-      if (refreshDropdown && manifest.length > 0) {
-        const currentVal = selectEl.value;
-        populateSelector();
-        selectEl.value = currentVal;
-      }
-      return solved;
-    }
-
-    function saveProgress() {
-      if (!currentPuzzle) return;
-      const id = String(currentPuzzle.number || currentPuzzle.id);
-      const solved = checkSolvedStatus(false);
-      const cells = gridState.map(row =>
-        row.map(c =>
-          c.isBlack
-            ? null
-            : { letter: c.letter, checked: c.checked, revealed: c.revealed, incorrect: c.incorrect }
-        )
-      );
+    for (const file of files) {
       try {
-        localStorage.setItem(STORAGE_PREFIX + id, JSON.stringify({ solved, cells }));
-      } catch (e) {}
-    }
-
-    function getSavedProgress(id) {
-      try {
-        const raw = localStorage.getItem(STORAGE_PREFIX + id);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function bindGlobalEvents() {
-      document.addEventListener('keydown', e => {
-        if (e.target.tagName === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
-        if (!currentPuzzle) return;
-
-        if (/^[a-zA-Z]$/.test(e.key)) {
-          e.preventDefault();
-          inputLetter(e.key);
-        } else if (e.key === 'Backspace' || e.key === 'Delete') {
-          e.preventDefault();
-          const cell = gridState[activeCell.r]?.[activeCell.c];
-          if (cell && !cell.isBlack) {
-            if (cell.letter) {
-              cell.letter = '';
-              cell.incorrect = false;
-              cell.checked = false;
-              cell.revealed = false;
-            } else {
-              advanceCursor(-1);
-              const prev = gridState[activeCell.r]?.[activeCell.c];
-              if (prev && !prev.isBlack) {
-                prev.letter = '';
-                prev.incorrect = false;
-                prev.checked = false;
-                prev.revealed = false;
-              }
-            }
-            updateSelectionUI();
-            saveProgress();
-            checkSolvedStatus(true);
-          }
-        } else if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          moveArrow(0, 1);
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          moveArrow(0, -1);
-        } else if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          moveArrow(1, 0);
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          moveArrow(-1, 0);
-        } else if (e.key === ' ') {
-          e.preventDefault();
-          const cell = gridState[activeCell.r]?.[activeCell.c];
-          if (cell && cell.acrossId && cell.downId) {
-            activeDirection = activeDirection === 'across' ? 'down' : 'across';
-            updateSelectionUI();
+        const text = await file.text();
+        const json = JSON.parse(text);
+        if (json.number && json.entries) {
+          localPuzzles.set(Number(json.number), json);
+          if (!manifest.some(m => m.id === Number(json.number))) {
+            manifest.push({
+              id: Number(json.number),
+              name: json.name,
+              date: json.date ? new Date(json.date).toISOString().slice(0, 10) : null
+            });
           }
         }
-      });
-
-      mobileInput.addEventListener('input', () => {
-        const val = mobileInput.value.trim();
-        mobileInput.value = '';
-        if (val && /^[a-zA-Z]$/.test(val[0])) {
-          inputLetter(val[0]);
-        }
-      });
-
-      document.querySelectorAll('[data-action]').forEach(btn => {
-        btn.addEventListener('click', () => runToolbarAction(btn.dataset.action));
-      });
-
-      document.addEventListener('click', e => {
-        if (!moreMenu.contains(e.target)) {
-          moreMenu.removeAttribute('open');
-        }
-      });
-
-      selectEl.addEventListener('change', () => {
-        const item = manifest.find(p => String(p.number || p.id) === selectEl.value);
-        if (item) loadPuzzleByMeta(item);
-      });
-
-      document.getElementById('prev-puzzle').addEventListener('click', () => {
-        const idx = selectEl.selectedIndex;
-        if (idx < manifest.length - 1) loadPuzzleByMeta(manifest[idx + 1]);
-      });
-
-      document.getElementById('next-puzzle').addEventListener('click', () => {
-        const idx = selectEl.selectedIndex;
-        if (idx > 0) loadPuzzleByMeta(manifest[idx - 1]);
-      });
-
-      document.getElementById('random-puzzle').addEventListener('click', () => {
-        if (!manifest.length) return;
-        const unsolved = manifest.filter(p => {
-          const s = getSavedProgress(String(p.number || p.id));
-          return !s || !s.solved;
-        });
-        const pool = unsolved.length ? unsolved : manifest;
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        loadPuzzleByMeta(pick);
-      });
-
-      document.getElementById('load-local-btn').addEventListener('click', () => {
-        document.getElementById('local-file-input').click();
-      });
-
-      document.getElementById('local-file-input').addEventListener('change', async e => {
-        const files = Array.from(e.target.files || []);
-        if (!files.length) return;
-        localPuzzleMap.clear();
-        const loadedMeta = [];
-
-        for (const f of files) {
-          try {
-            const parsed = JSON.parse(await f.text());
-            const p = parsed.crossword ? parsed.crossword : parsed;
-            const id = String(p.number || p.id || f.name.replace('.json', ''));
-            localPuzzleMap.set(id, p);
-            loadedMeta.push({ id, number: id, date: p.date || '' });
-          } catch (err) {}
-        }
-
-        if (loadedMeta.length > 0) {
-          manifest = loadedMeta.sort((a, b) => Number(b.id) - Number(a.id));
-          populateSelector();
-          await loadPuzzleByMeta(manifest[0]);
-        }
-      });
+      } catch {}
     }
 
-    init();
-  </script>
+    manifest.sort((a, b) => b.id - a.id);
+    if (manifest.length) {
+      populateSelect();
+      await loadPuzzle(manifest[0].id);
+    }
+  });
+
+  initManifest();
+})();
+</script>
 </body>
 </html>
