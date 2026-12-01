@@ -18,27 +18,28 @@
 
     :root {
       --bg: #f1ece3;
-      --desk-bg: #e7e1d6;
-      --surface: rgba(255, 253, 249, 0.72);
-      --surface-solid: #faf7f2;
-      --surface-alt: #e7dfd1;
-      --border: rgba(56, 51, 46, 0.22);
-      --rule-light: rgba(56, 51, 46, 0.24);
-      --grid-line: #2b2621;
-      --block-bg: #26221e;
-      --text: #231f1b;
-      --title-ink: #1f1b18;
-      --muted: #5c5349;
-      --accent: #5c3a1e;
-      --accent-dark: #3f2713;
-      --highlight-word: #f3ead7;
-      --highlight-cell: #f7e6bd;
-      --error: #7d2922;
+      --desk-bg: #e3d8c8;
+      --surface: rgba(247, 242, 232, 0.82);
+      --surface-solid: #f4ece0;
+      --surface-alt: #e4d7c3;
+      --border: rgba(92, 62, 34, 0.24);
+      --rule-light: rgba(92, 62, 34, 0.26);
+      --grid-line: #3d2c1e;
+      --block-bg: #2e2015;
+      --text: #2e2217;
+      --title-ink: #291d12;
+      --muted: #6b533e;
+      --accent: #6b4222;
+      --accent-dark: #4a2c14;
+      --highlight-word: #efe2cb;
+      --highlight-cell: #ebd09d;
+      --error: #842b22;
       --done: #3b6e4c;
       --grid-font: "Boyrun", Georgia, "Times New Roman", serif;
       --grid-color: #38332e;
       --grid-size: 30px;
       --grid-weight: 400;
+      --grid-stroke: 0px;
       --clue-font: Georgia, "Times New Roman", Times, serif;
       --clue-color: #2f2a24;
       --clue-size: 20px;
@@ -56,9 +57,10 @@
     }
 
     .page-shell {
-      max-width: 1320px;
+      width: 100%;
+      max-width: min(1720px, 96vw);
       margin: 0 auto;
-      padding: 16px 20px 36px;
+      padding: 16px 24px 36px;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -79,10 +81,10 @@
       justify-content: space-between;
       gap: 10px;
       padding: 10px 18px;
-      background-color: var(--surface-solid);
-      border: 1px solid rgba(56, 51, 46, 0.14);
+      background-color: #ebe0cf;
+      border: 1px solid rgba(92, 62, 34, 0.22);
       border-radius: 999px;
-      box-shadow: 0 2px 14px rgba(35, 31, 27, 0.05);
+      box-shadow: 0 2px 14px rgba(56, 36, 18, 0.08);
     }
 
     @media (max-width: 820px) {
@@ -104,7 +106,7 @@
       height: 14px;
       border-radius: 999px;
       background-color: var(--bg);
-      border: 1px solid #727676;
+      border: 1px solid #7c6248;
       display: inline-block;
       flex-shrink: 0;
     }
@@ -133,8 +135,8 @@
       min-height: 36px;
       padding: 6px 15px;
       border-radius: 999px;
-      border: 1px solid rgba(56, 51, 46, 0.2);
-      background-color: #ffffff;
+      border: 1px solid rgba(92, 62, 34, 0.24);
+      background-color: #f8f3ea;
       color: var(--text);
       display: inline-flex;
       align-items: center;
@@ -149,8 +151,8 @@
     }
 
     button:hover, .file-btn:hover {
-      background-color: #ece6db;
-      border-color: rgba(56, 51, 46, 0.34);
+      background-color: #e2d3bc;
+      border-color: rgba(92, 62, 34, 0.42);
     }
 
     button:active, .file-btn:active {
@@ -163,7 +165,7 @@
       padding-right: 32px;
       cursor: pointer;
       max-width: 240px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235c5349' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b533e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 12px center;
       background-size: 13px;
@@ -177,8 +179,8 @@
       padding: 22px 24px 28px;
       overflow: hidden;
       color: var(--text);
-      border: 1px solid rgba(56, 51, 46, 0.14);
-      box-shadow: 0 8px 30px rgba(35, 31, 27, 0.08);
+      border: 1px solid rgba(92, 62, 34, 0.18);
+      box-shadow: 0 8px 30px rgba(56, 36, 18, 0.09);
     }
 
     @media (max-width: 600px) {
@@ -220,7 +222,7 @@
       width: 18px;
       height: 18px;
       pointer-events: none;
-      color: #4a4238;
+      color: #5e4733;
     }
     .corner-bracket--tl { top: 2px; left: 2px; }
     .corner-bracket--tr { top: 2px; right: 2px; transform: scaleX(-1); }
@@ -272,16 +274,16 @@
       text-transform: uppercase;
       padding: 2px 10px;
       border-radius: 999px;
-      background: rgba(56, 51, 46, 0.06);
+      background: rgba(107, 66, 34, 0.08);
       color: var(--muted);
-      border: 1px solid rgba(56, 51, 46, 0.2);
+      border: 1px solid rgba(92, 62, 34, 0.24);
       align-self: center;
     }
 
     .status-badge.solved {
-      background: rgba(125, 41, 34, 0.08);
+      background: rgba(132, 43, 34, 0.08);
       color: var(--error);
-      border-color: rgba(125, 41, 34, 0.45);
+      border-color: rgba(132, 43, 34, 0.45);
     }
 
     .fleuron-divider {
@@ -291,21 +293,21 @@
       gap: 10px;
       width: 100%;
       max-width: 320px;
-      color: #4a4238;
+      color: #5e4733;
       margin-top: 0;
     }
 
     .fleuron-rule {
       flex: 1;
       height: 1px;
-      background-color: rgba(56, 51, 46, 0.28);
+      background-color: rgba(92, 62, 34, 0.28);
     }
 
     /* Active Clue Banner */
     .active-clue-bar {
-      background-color: rgba(56, 51, 46, 0.055);
-      border-top: 1px solid rgba(56, 51, 46, 0.22);
-      border-bottom: 1px solid rgba(56, 51, 46, 0.22);
+      background-color: #e9decb;
+      border-top: 1px solid rgba(107, 66, 34, 0.28);
+      border-bottom: 1px solid rgba(107, 66, 34, 0.28);
       padding: 10px 14px;
       font-family: var(--clue-font);
       font-size: var(--clue-size);
@@ -330,7 +332,8 @@
       min-height: 32px;
       padding: 4px 14px;
       font-size: 12px;
-      background: rgba(255, 253, 249, 0.85);
+      background: #f7f1e6;
+      border-color: rgba(92, 62, 34, 0.28);
     }
 
     .workspace {
@@ -383,7 +386,7 @@
     }
 
     .cell.open {
-      background: #fcfaf6;
+      background: #f7f2e8;
       cursor: pointer;
     }
 
@@ -393,7 +396,7 @@
 
     .cell.open.selected {
       background: var(--highlight-cell);
-      box-shadow: inset 0 0 0 2px #8b5e34;
+      box-shadow: inset 0 0 0 2px #7a4c26;
     }
 
     .cell-num {
@@ -404,7 +407,7 @@
       font-size: 11px;
       font-weight: 600;
       line-height: 1;
-      color: #4a4238;
+      color: #5e4733;
       pointer-events: none;
     }
 
@@ -412,10 +415,13 @@
       font-family: var(--grid-font);
       font-size: var(--grid-size);
       font-weight: var(--grid-weight);
+      font-synthesis: weight;
+      -webkit-text-stroke: var(--grid-stroke) currentColor;
+      paint-order: stroke fill;
       line-height: 1;
       text-transform: uppercase;
       color: var(--grid-color);
-      text-shadow: 0 0 0.6px rgba(56, 51, 46, 0.28);
+      text-shadow: 0 0 0.5px rgba(56, 51, 46, 0.22);
       padding-top: 6px;
       pointer-events: none;
     }
@@ -500,14 +506,14 @@
       display: inline-flex;
       align-items: center;
       border-radius: 999px;
-      border: 1px solid rgba(56, 51, 46, 0.2);
-      background: #ffffff;
+      border: 1px solid rgba(92, 62, 34, 0.24);
+      background: #f8f3ea;
       color: var(--text);
       user-select: none;
     }
 
     .more-menu summary::-webkit-details-marker { display: none; }
-    .more-menu summary:hover { background: #ece6db; }
+    .more-menu summary:hover { background: #e2d3bc; }
 
     .more-dropdown {
       position: absolute;
@@ -542,7 +548,7 @@
 
     .more-dropdown hr {
       border: 0;
-      border-top: 1px solid rgba(56, 51, 46, 0.15);
+      border-top: 1px solid rgba(92, 62, 34, 0.18);
       margin: 4px 6px;
     }
 
@@ -550,7 +556,7 @@
     .clues-panel {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 22px;
+      gap: 28px;
     }
 
     @media (max-width: 680px) {
@@ -590,15 +596,15 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 8px;
-      border-bottom: 1px solid rgba(56, 51, 46, 0.1);
+      border-bottom: 1px solid rgba(92, 62, 34, 0.12);
     }
 
     .clue-item:last-child { border-bottom: none; }
-    .clue-item:hover { background: rgba(56, 51, 46, 0.06); }
+    .clue-item:hover { background: rgba(107, 66, 34, 0.08); }
 
     .clue-item.active {
-      background: #f3e4c3;
-      color: #1c1815;
+      background: #ebd8b7;
+      color: #24190f;
       font-weight: 600;
     }
 
@@ -619,7 +625,7 @@
     .clue-num {
       font-weight: 700;
       min-width: 28px;
-      color: #4a4238;
+      color: #5e4733;
     }
 
     .clue-show-btn {
@@ -652,9 +658,9 @@
       justify-content: space-between;
       gap: 8px;
       padding-top: 12px;
-      border-top: 1px solid rgba(56, 51, 46, 0.2);
+      border-top: 1px solid rgba(92, 62, 34, 0.22);
       font-size: 12px;
-      color: #574e45;
+      color: var(--muted);
       font-family: Georgia, "Times New Roman", serif;
     }
 
@@ -682,10 +688,14 @@
       z-index: 100;
       background: rgba(35, 31, 27, 0.45);
       backdrop-filter: blur(2px);
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
+    }
+
+    .settings-overlay.is-open {
+      display: flex;
     }
 
     .settings-overlay[hidden] {
@@ -694,7 +704,7 @@
 
     .settings-dialog {
       width: 100%;
-      max-width: 840px;
+      max-width: 960px;
       max-height: 90vh;
       overflow-y: auto;
       background: var(--bg);
@@ -755,8 +765,8 @@
       justify-content: space-between;
       gap: 16px;
       padding: 14px 16px;
-      background: rgba(255, 253, 249, 0.65);
-      border: 1px solid rgba(56, 51, 46, 0.18);
+      background: rgba(247, 242, 232, 0.85);
+      border: 1px solid rgba(92, 62, 34, 0.2);
       border-radius: 16px;
     }
 
@@ -772,7 +782,7 @@
     .preview-cell {
       width: 38px;
       height: 38px;
-      background: #fcfaf6;
+      background: #f7f2e8;
       position: relative;
       display: flex;
       align-items: center;
@@ -781,7 +791,7 @@
 
     .preview-cell.is-selected {
       background: var(--highlight-cell);
-      box-shadow: inset 0 0 0 2px #8b5e34;
+      box-shadow: inset 0 0 0 2px #7a4c26;
     }
 
     .preview-cell .cell-num {
@@ -818,8 +828,8 @@
     }
 
     .settings-section {
-      background: rgba(255, 253, 249, 0.55);
-      border: 1px solid rgba(56, 51, 46, 0.16);
+      background: rgba(247, 242, 232, 0.72);
+      border: 1px solid rgba(92, 62, 34, 0.18);
       border-radius: 18px;
       padding: 16px;
       display: flex;
@@ -896,10 +906,10 @@
     }
 
     .weight-btn.is-active {
-      background: #fcfaf6;
+      background: #f7f2e8;
       color: var(--text);
-      border-color: rgba(56, 51, 46, 0.24);
-      box-shadow: 0 1px 3px rgba(35, 31, 27, 0.1);
+      border-color: rgba(92, 62, 34, 0.28);
+      box-shadow: 0 1px 3px rgba(56, 36, 18, 0.12);
     }
 
     .color-row {
@@ -958,8 +968,8 @@
       min-height: 44px;
       padding: 8px 12px;
       border-radius: 12px;
-      border: 1px solid rgba(56, 51, 46, 0.18);
-      background: #fcfaf6;
+      border: 1px solid rgba(92, 62, 34, 0.2);
+      background: #f7f2e8;
       color: var(--text);
       display: flex;
       align-items: center;
@@ -969,12 +979,12 @@
     }
 
     .font-option:hover {
-      background: #f3ead7;
-      border-color: rgba(56, 51, 46, 0.32);
+      background: #ede0ca;
+      border-color: rgba(92, 62, 34, 0.36);
     }
 
     .font-option.is-active {
-      background: #f7e6bd;
+      background: #ebd09d;
       border-color: var(--accent);
       box-shadow: inset 0 0 0 1px var(--accent);
     }
@@ -1867,18 +1877,23 @@
     clueSize: 20
   };
 
+  function isHexColor(val) {
+    return typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val);
+  }
+
   function loadSettings() {
     try {
       const raw = localStorage.getItem(SETTINGS_KEY);
       if (!raw) return { ...DEFAULTS };
       const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return { ...DEFAULTS };
       return {
         gridFontId: FONT_OPTIONS.some(f => f.id === parsed.gridFontId) ? parsed.gridFontId : DEFAULTS.gridFontId,
-        gridColor: typeof parsed.gridColor === "string" ? parsed.gridColor : DEFAULTS.gridColor,
+        gridColor: isHexColor(parsed.gridColor) ? parsed.gridColor : DEFAULTS.gridColor,
         gridSize: Number.isFinite(Number(parsed.gridSize)) ? Math.min(38, Math.max(18, Number(parsed.gridSize))) : DEFAULTS.gridSize,
         gridBold: Boolean(parsed.gridBold),
         clueFontId: FONT_OPTIONS.some(f => f.id === parsed.clueFontId) ? parsed.clueFontId : DEFAULTS.clueFontId,
-        clueColor: typeof parsed.clueColor === "string" ? parsed.clueColor : DEFAULTS.clueColor,
+        clueColor: isHexColor(parsed.clueColor) ? parsed.clueColor : DEFAULTS.clueColor,
         clueSize: Number.isFinite(Number(parsed.clueSize)) ? Math.min(28, Math.max(13, Number(parsed.clueSize))) : DEFAULTS.clueSize
       };
     } catch {
@@ -1926,6 +1941,7 @@
     root.setProperty("--grid-color", settings.gridColor);
     root.setProperty("--grid-size", settings.gridSize + "px");
     root.setProperty("--grid-weight", settings.gridBold ? "700" : "400");
+    root.setProperty("--grid-stroke", settings.gridBold ? "0.6px" : "0px");
     root.setProperty("--clue-font", getFontStack(settings.clueFontId));
     root.setProperty("--clue-color", settings.clueColor);
     root.setProperty("--clue-size", settings.clueSize + "px");
@@ -1970,7 +1986,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "font-option";
-      btn.role = "radio";
+      btn.setAttribute("role", "radio");
       btn.dataset.fontId = font.id;
 
       const nameSpan = document.createElement("span");
@@ -1993,4 +2009,109 @@
       metaSpan.append(sampleSpan, kindSpan);
       btn.append(nameSpan, metaSpan);
 
-      btn.addEventListener("click",
+      btn.addEventListener("click", () => {
+        settings[targetKey] = font.id;
+        applySettings();
+        saveSettings();
+      });
+
+      container.appendChild(btn);
+    });
+  }
+
+  renderFontOptions(gridFontList, "gridFontId");
+  renderFontOptions(clueFontList, "clueFontId");
+  applySettings();
+
+  function openSettings() {
+    overlay.hidden = false;
+    overlay.classList.add("is-open");
+    closeBtn.focus();
+  }
+
+  function closeSettings() {
+    overlay.classList.remove("is-open");
+    overlay.hidden = true;
+    openBtn.focus();
+  }
+
+  openBtn.addEventListener("click", openSettings);
+  closeBtn.addEventListener("click", closeSettings);
+  overlay.addEventListener("click", e => {
+    if (e.target === overlay) closeSettings();
+  });
+
+  window.addEventListener("keydown", e => {
+    if (overlay.hidden) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSettings();
+    } else if (/^[a-zA-Z]$/.test(e.key) || e.key === " " || e.key.startsWith("Arrow")) {
+      if (e.target && overlay.contains(e.target) && e.target.type !== "range") {
+        e.stopPropagation();
+      }
+    }
+  }, true);
+
+  resetBtn.addEventListener("click", () => {
+    settings = { ...DEFAULTS };
+    applySettings();
+    saveSettings();
+  });
+
+  gridSizeSlider.addEventListener("input", () => {
+    settings.gridSize = Number(gridSizeSlider.value);
+    applySettings();
+    saveSettings();
+  });
+
+  gridWeightNormalBtn.addEventListener("click", () => {
+    settings.gridBold = false;
+    applySettings();
+    saveSettings();
+  });
+
+  gridWeightBoldBtn.addEventListener("click", () => {
+    settings.gridBold = true;
+    applySettings();
+    saveSettings();
+  });
+
+  clueSizeSlider.addEventListener("input", () => {
+    settings.clueSize = Number(clueSizeSlider.value);
+    applySettings();
+    saveSettings();
+  });
+
+  gridColorPicker.addEventListener("input", () => {
+    settings.gridColor = gridColorPicker.value;
+    applySettings();
+    saveSettings();
+  });
+
+  clueColorPicker.addEventListener("input", () => {
+    settings.clueColor = clueColorPicker.value;
+    applySettings();
+    saveSettings();
+  });
+
+  gridSwatches.addEventListener("click", e => {
+    const btn = e.target.closest(".swatch-btn");
+    if (!btn) return;
+    settings.gridColor = btn.dataset.color;
+    applySettings();
+    saveSettings();
+  });
+
+  clueSwatches.addEventListener("click", e => {
+    const btn = e.target.closest(".swatch-btn");
+    if (!btn) return;
+    settings.clueColor = btn.dataset.color;
+    applySettings();
+    saveSettings();
+  });
+})();
+</script>
+</body>
+</html>
