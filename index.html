@@ -35,6 +35,12 @@
       --highlight-cell: #f7e6bd;
       --error: #7d2922;
       --done: #3b6e4c;
+      --grid-font: "Boyrun", Georgia, "Times New Roman", serif;
+      --grid-color: #38332e;
+      --grid-size: 30px;
+      --clue-font: Georgia, "Times New Roman", Times, serif;
+      --clue-color: #2f2a24;
+      --clue-size: 20px;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -300,19 +306,19 @@
       border-top: 1px solid rgba(56, 51, 46, 0.22);
       border-bottom: 1px solid rgba(56, 51, 46, 0.22);
       padding: 10px 14px;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 20px;
+      font-family: var(--clue-font);
+      font-size: var(--clue-size);
       min-height: 48px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      color: var(--text);
+      color: var(--clue-color);
     }
 
     #active-clue-text strong {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 16px;
+      font-size: calc(var(--clue-size) * 0.8);
       letter-spacing: 0.05em;
       color: var(--accent);
       margin-right: 6px;
@@ -402,19 +408,19 @@
     }
 
     .cell-letter {
-      font-family: "Boyrun", Georgia, "Times New Roman", serif;
-      font-size: 30px;
+      font-family: var(--grid-font);
+      font-size: var(--grid-size);
       font-weight: normal;
       line-height: 1;
       text-transform: uppercase;
-      color: #38332e;
-      text-shadow: 0 0 0.6px rgba(56, 51, 46, 0.42);
+      color: var(--grid-color);
+      text-shadow: 0 0 0.6px rgba(56, 51, 46, 0.28);
       padding-top: 6px;
       pointer-events: none;
     }
 
     @media (max-width: 520px) {
-      .cell-letter { font-size: 21px; padding-top: 4px; }
+      .cell-letter { font-size: calc(var(--grid-size) * 0.7); padding-top: 4px; }
       .cell-num { font-size: 8.5px; top: 1px; left: 2px; }
     }
 
@@ -554,7 +560,7 @@
       margin: 0 0 8px 0;
       padding-bottom: 4px;
       border-bottom: 1px solid rgba(56, 51, 46, 0.25);
-      font-family: Georgia, "Times New Roman", serif;
+      font-family: var(--clue-font);
       font-size: 16px;
       font-weight: 700;
       letter-spacing: 0.1em;
@@ -575,10 +581,10 @@
       padding: 7px 8px;
       border-radius: 5px;
       cursor: pointer;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 20px;
+      font-family: var(--clue-font);
+      font-size: var(--clue-size);
       line-height: 1.4;
-      color: #2f2a24;
+      color: var(--clue-color);
       display: flex;
       align-items: baseline;
       justify-content: space-between;
@@ -663,6 +669,309 @@
       text-align: center;
       font-family: Georgia, "Times New Roman", serif;
     }
+
+    /* In-Page Settings Panel */
+    .settings-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(35, 31, 27, 0.45);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .settings-overlay[hidden] {
+      display: none;
+    }
+
+    .settings-dialog {
+      width: 100%;
+      max-width: 840px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid rgba(56, 51, 46, 0.24);
+      border-radius: 28px;
+      box-shadow: 0 18px 48px rgba(25, 20, 16, 0.28);
+      padding: 22px 24px 24px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .settings-dialog {
+        padding: 16px;
+        border-radius: 20px;
+      }
+    }
+
+    .settings-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rule-light);
+    }
+
+    .settings-header h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      color: var(--title-ink);
+    }
+
+    .settings-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .settings-header .done-btn {
+      background: var(--accent);
+      color: #fbf8f2;
+      border-color: var(--accent-dark);
+    }
+
+    .settings-header .done-btn:hover {
+      background: var(--accent-dark);
+    }
+
+    .settings-preview {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 16px;
+      background: rgba(255, 253, 249, 0.65);
+      border: 1px solid rgba(56, 51, 46, 0.18);
+      border-radius: 16px;
+    }
+
+    .preview-grid {
+      display: inline-grid;
+      grid-template-columns: repeat(4, 38px);
+      gap: 1px;
+      background: var(--grid-line);
+      border: 2px solid var(--grid-line);
+      flex-shrink: 0;
+    }
+
+    .preview-cell {
+      width: 38px;
+      height: 38px;
+      background: #fcfaf6;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview-cell.is-selected {
+      background: var(--highlight-cell);
+      box-shadow: inset 0 0 0 2px #8b5e34;
+    }
+
+    .preview-cell .cell-num {
+      font-size: 11px;
+      top: 2px;
+      left: 3px;
+    }
+
+    .preview-clue {
+      flex: 1;
+      min-width: 200px;
+      font-family: var(--clue-font);
+      font-size: var(--clue-size);
+      line-height: 1.38;
+      color: var(--clue-color);
+    }
+
+    .preview-clue-num {
+      font-weight: 700;
+      margin-right: 6px;
+      color: #4a4238;
+    }
+
+    .settings-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 720px) {
+      .settings-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .settings-section {
+      background: rgba(255, 253, 249, 0.55);
+      border: 1px solid rgba(56, 51, 46, 0.16);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .settings-section h3 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--grid-line);
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(56, 51, 46, 0.18);
+    }
+
+    .setting-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .setting-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .size-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .color-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      width: 26px;
+      height: 26px;
+      min-height: 26px;
+      padding: 0;
+      border-radius: 999px;
+      border: 2px solid rgba(56, 51, 46, 0.25);
+      cursor: pointer;
+    }
+
+    .swatch-btn.is-active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+    }
+
+    .color-picker-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .color-picker-input {
+      width: 32px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid rgba(56, 51, 46, 0.28);
+      border-radius: 999px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .font-option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .font-option {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 51, 46, 0.18);
+      background: #fcfaf6;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .font-option:hover {
+      background: #f3ead7;
+      border-color: rgba(56, 51, 46, 0.32);
+    }
+
+    .font-option.is-active {
+      background: #f7e6bd;
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .font-option-name {
+      font-size: 16px;
+      line-height: 1.25;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .font-option-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .font-option-sample {
+      font-size: 15px;
+      color: var(--accent-dark);
+    }
+
+    .font-option-kind {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: rgba(56, 51, 46, 0.08);
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
   </style>
 </head>
 <body>
@@ -682,6 +991,7 @@
         Load Local JSONs
         <input type="file" id="local-file-input" accept=".json" multiple hidden />
       </label>
+      <button id="settings-btn" type="button" title="Font, colour, and size settings">Settings</button>
     </div>
   </header>
 
@@ -791,6 +1101,113 @@
       </div>
     </section>
   </main>
+</div>
+
+<div id="settings-overlay" class="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+  <div class="settings-dialog">
+    <div class="settings-header">
+      <h2 id="settings-title">Typography &amp; Colour Settings</h2>
+      <div class="settings-header-actions">
+        <button id="settings-reset-btn" type="button">Reset Defaults</button>
+        <button id="settings-close-btn" type="button" class="done-btn">Done</button>
+      </div>
+    </div>
+
+    <div class="settings-preview" aria-label="Live typography preview">
+      <div class="preview-grid" aria-hidden="true">
+        <div class="preview-cell is-selected">
+          <span class="cell-num">1</span>
+          <span class="cell-letter">P</span>
+        </div>
+        <div class="preview-cell">
+          <span class="cell-letter">R</span>
+        </div>
+        <div class="preview-cell">
+          <span class="cell-letter">E</span>
+        </div>
+        <div class="preview-cell">
+          <span class="cell-letter">S</span>
+        </div>
+      </div>
+      <div class="preview-clue">
+        <span class="preview-clue-num">1.</span>Morning broadsheet puzzle in soft oatmeal ink (5)
+      </div>
+    </div>
+
+    <div class="settings-columns">
+      <section class="settings-section" aria-label="Grid letter settings">
+        <h3>Grid Letters</h3>
+
+        <div class="setting-block">
+          <label class="setting-label" for="grid-size-slider">
+            <span>Size</span>
+            <span class="setting-value" id="grid-size-value">30px</span>
+          </label>
+          <input id="grid-size-slider" class="size-slider" type="range" min="18" max="38" step="1" value="30" />
+        </div>
+
+        <div class="setting-block">
+          <div class="setting-label">
+            <span>Colour</span>
+            <span class="setting-value" id="grid-color-value">#38332e</span>
+          </div>
+          <div class="color-row" id="grid-color-swatches">
+            <button type="button" class="swatch-btn" data-color="#38332e" title="Graphite (#38332e)" style="background:#38332e"></button>
+            <button type="button" class="swatch-btn" data-color="#1f1b18" title="Deep Ink (#1f1b18)" style="background:#1f1b18"></button>
+            <button type="button" class="swatch-btn" data-color="#5c3a1e" title="Sepia (#5c3a1e)" style="background:#5c3a1e"></button>
+            <button type="button" class="swatch-btn" data-color="#274357" title="Slate Blue (#274357)" style="background:#274357"></button>
+            <button type="button" class="swatch-btn" data-color="#2b4c38" title="Forest (#2b4c38)" style="background:#2b4c38"></button>
+            <button type="button" class="swatch-btn" data-color="#7d2922" title="Crimson (#7d2922)" style="background:#7d2922"></button>
+            <label class="color-picker-wrap" title="Pick custom grid letter colour">
+              Custom
+              <input id="grid-color-picker" class="color-picker-input" type="color" value="#38332e" />
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <div class="setting-label"><span>Font</span></div>
+          <div class="font-option-list" id="grid-font-list" role="radiogroup" aria-label="Grid letter font"></div>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-label="Clue text settings">
+        <h3>Clues</h3>
+
+        <div class="setting-block">
+          <label class="setting-label" for="clue-size-slider">
+            <span>Size</span>
+            <span class="setting-value" id="clue-size-value">20px</span>
+          </label>
+          <input id="clue-size-slider" class="size-slider" type="range" min="13" max="28" step="1" value="20" />
+        </div>
+
+        <div class="setting-block">
+          <div class="setting-label">
+            <span>Colour</span>
+            <span class="setting-value" id="clue-color-value">#2f2a24</span>
+          </div>
+          <div class="color-row" id="clue-color-swatches">
+            <button type="button" class="swatch-btn" data-color="#2f2a24" title="Charcoal (#2f2a24)" style="background:#2f2a24"></button>
+            <button type="button" class="swatch-btn" data-color="#1f1b18" title="Deep Ink (#1f1b18)" style="background:#1f1b18"></button>
+            <button type="button" class="swatch-btn" data-color="#5c3a1e" title="Sepia (#5c3a1e)" style="background:#5c3a1e"></button>
+            <button type="button" class="swatch-btn" data-color="#4a4238" title="Warm Umber (#4a4238)" style="background:#4a4238"></button>
+            <button type="button" class="swatch-btn" data-color="#274357" title="Slate Blue (#274357)" style="background:#274357"></button>
+            <button type="button" class="swatch-btn" data-color="#2b4c38" title="Forest (#2b4c38)" style="background:#2b4c38"></button>
+            <label class="color-picker-wrap" title="Pick custom clue text colour">
+              Custom
+              <input id="clue-color-picker" class="color-picker-input" type="color" value="#2f2a24" />
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <div class="setting-label"><span>Font</span></div>
+          <div class="font-option-list" id="clue-font-list" role="radiogroup" aria-label="Clue font"></div>
+        </div>
+      </section>
+    </div>
+  </div>
 </div>
 
 <input id="mobile-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" />
@@ -1371,6 +1788,239 @@
   });
 
   initManifest();
+})();
+</script>
+<script>
+(() => {
+  const SETTINGS_KEY = "guardian_quick_settings_v1";
+
+  const FONT_OPTIONS = [
+    { id: "boyrun", label: "Boyrun", kind: "Handwritten", sample: "ABCD", stack: '"Boyrun", Georgia, "Times New Roman", serif' },
+    { id: "georgia", label: "Georgia", kind: "Serif", sample: "Abcd", stack: 'Georgia, "Times New Roman", Times, serif' },
+    { id: "times", label: "Times New Roman", kind: "Serif", sample: "Abcd", stack: '"Times New Roman", Times, Georgia, serif' },
+    { id: "palatino", label: "Palatino", kind: "Serif", sample: "Abcd", stack: '"Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif' },
+    { id: "baskerville", label: "Baskerville", kind: "Serif", sample: "Abcd", stack: 'Baskerville, "Baskerville Old Face", Georgia, serif' },
+    { id: "system-sans", label: "System Sans", kind: "Sans-serif", sample: "Abcd", stack: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' },
+    { id: "helvetica", label: "Helvetica Neue", kind: "Sans-serif", sample: "Abcd", stack: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
+    { id: "sfmono", label: "SFMono-Regular", kind: "Mono", sample: "Abcd", stack: "SFMono-Regular, ui-monospace, monospace" },
+    { id: "menlo", label: "Menlo", kind: "Mono", sample: "Abcd", stack: "Menlo, ui-monospace, monospace" },
+    { id: "monaco", label: "Monaco", kind: "Mono", sample: "Abcd", stack: "Monaco, ui-monospace, monospace" },
+    { id: "consolas", label: "Consolas", kind: "Mono", sample: "Abcd", stack: "Consolas, ui-monospace, monospace" }
+  ];
+
+  const DEFAULTS = {
+    gridFontId: "boyrun",
+    gridColor: "#38332e",
+    gridSize: 30,
+    clueFontId: "georgia",
+    clueColor: "#2f2a24",
+    clueSize: 20
+  };
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return { ...DEFAULTS };
+      const parsed = JSON.parse(raw);
+      return {
+        gridFontId: FONT_OPTIONS.some(f => f.id === parsed.gridFontId) ? parsed.gridFontId : DEFAULTS.gridFontId,
+        gridColor: typeof parsed.gridColor === "string" ? parsed.gridColor : DEFAULTS.gridColor,
+        gridSize: Number.isFinite(Number(parsed.gridSize)) ? Math.min(38, Math.max(18, Number(parsed.gridSize))) : DEFAULTS.gridSize,
+        clueFontId: FONT_OPTIONS.some(f => f.id === parsed.clueFontId) ? parsed.clueFontId : DEFAULTS.clueFontId,
+        clueColor: typeof parsed.clueColor === "string" ? parsed.clueColor : DEFAULTS.clueColor,
+        clueSize: Number.isFinite(Number(parsed.clueSize)) ? Math.min(28, Math.max(13, Number(parsed.clueSize))) : DEFAULTS.clueSize
+      };
+    } catch {
+      return { ...DEFAULTS };
+    }
+  }
+
+  let settings = loadSettings();
+
+  const overlay = document.getElementById("settings-overlay");
+  const openBtn = document.getElementById("settings-btn");
+  const closeBtn = document.getElementById("settings-close-btn");
+  const resetBtn = document.getElementById("settings-reset-btn");
+
+  const gridSizeSlider = document.getElementById("grid-size-slider");
+  const gridSizeVal = document.getElementById("grid-size-value");
+  const gridColorPicker = document.getElementById("grid-color-picker");
+  const gridColorVal = document.getElementById("grid-color-value");
+  const gridSwatches = document.getElementById("grid-color-swatches");
+  const gridFontList = document.getElementById("grid-font-list");
+
+  const clueSizeSlider = document.getElementById("clue-size-slider");
+  const clueSizeVal = document.getElementById("clue-size-value");
+  const clueColorPicker = document.getElementById("clue-color-picker");
+  const clueColorVal = document.getElementById("clue-color-value");
+  const clueSwatches = document.getElementById("clue-color-swatches");
+  const clueFontList = document.getElementById("clue-font-list");
+
+  function getFontStack(id) {
+    return (FONT_OPTIONS.find(f => f.id === id) || FONT_OPTIONS[0]).stack;
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch {}
+  }
+
+  function applySettings() {
+    const root = document.documentElement.style;
+    root.setProperty("--grid-font", getFontStack(settings.gridFontId));
+    root.setProperty("--grid-color", settings.gridColor);
+    root.setProperty("--grid-size", settings.gridSize + "px");
+    root.setProperty("--clue-font", getFontStack(settings.clueFontId));
+    root.setProperty("--clue-color", settings.clueColor);
+    root.setProperty("--clue-size", settings.clueSize + "px");
+
+    gridSizeSlider.value = String(settings.gridSize);
+    gridSizeVal.textContent = settings.gridSize + "px";
+    gridColorPicker.value = settings.gridColor;
+    gridColorVal.textContent = settings.gridColor;
+
+    clueSizeSlider.value = String(settings.clueSize);
+    clueSizeVal.textContent = settings.clueSize + "px";
+    clueColorPicker.value = settings.clueColor;
+    clueColorVal.textContent = settings.clueColor;
+
+    gridSwatches.querySelectorAll(".swatch-btn").forEach(btn => {
+      btn.classList.toggle("is-active", btn.dataset.color.toLowerCase() === settings.gridColor.toLowerCase());
+    });
+    clueSwatches.querySelectorAll(".swatch-btn").forEach(btn => {
+      btn.classList.toggle("is-active", btn.dataset.color.toLowerCase() === settings.clueColor.toLowerCase());
+    });
+
+    gridFontList.querySelectorAll(".font-option").forEach(btn => {
+      const active = btn.dataset.fontId === settings.gridFontId;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+    });
+    clueFontList.querySelectorAll(".font-option").forEach(btn => {
+      const active = btn.dataset.fontId === settings.clueFontId;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+    });
+  }
+
+  function renderFontOptions(container, targetKey) {
+    container.innerHTML = "";
+    FONT_OPTIONS.forEach(font => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "font-option";
+      btn.role = "radio";
+      btn.dataset.fontId = font.id;
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "font-option-name";
+      nameSpan.style.fontFamily = font.stack;
+      nameSpan.textContent = font.label;
+
+      const metaSpan = document.createElement("span");
+      metaSpan.className = "font-option-meta";
+
+      const sampleSpan = document.createElement("span");
+      sampleSpan.className = "font-option-sample";
+      sampleSpan.style.fontFamily = font.stack;
+      sampleSpan.textContent = font.sample;
+
+      const kindSpan = document.createElement("span");
+      kindSpan.className = "font-option-kind";
+      kindSpan.textContent = font.kind;
+
+      metaSpan.append(sampleSpan, kindSpan);
+      btn.append(nameSpan, metaSpan);
+
+      btn.addEventListener("click", () => {
+        settings[targetKey] = font.id;
+        applySettings();
+        saveSettings();
+      });
+
+      container.appendChild(btn);
+    });
+  }
+
+  renderFontOptions(gridFontList, "gridFontId");
+  renderFontOptions(clueFontList, "clueFontId");
+  applySettings();
+
+  function openSettings() {
+    overlay.hidden = false;
+    closeBtn.focus();
+  }
+
+  function closeSettings() {
+    overlay.hidden = true;
+    openBtn.focus();
+  }
+
+  openBtn.addEventListener("click", openSettings);
+  closeBtn.addEventListener("click", closeSettings);
+  overlay.addEventListener("click", e => {
+    if (e.target === overlay) closeSettings();
+  });
+
+  window.addEventListener("keydown", e => {
+    if (overlay.hidden) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSettings();
+    } else if (/^[a-zA-Z]$/.test(e.key) || e.key === " " || e.key.startsWith("Arrow")) {
+      if (e.target && overlay.contains(e.target) && e.target.type !== "range") {
+        e.stopPropagation();
+      }
+    }
+  }, true);
+
+  resetBtn.addEventListener("click", () => {
+    settings = { ...DEFAULTS };
+    applySettings();
+    saveSettings();
+  });
+
+  gridSizeSlider.addEventListener("input", () => {
+    settings.gridSize = Number(gridSizeSlider.value);
+    applySettings();
+    saveSettings();
+  });
+
+  clueSizeSlider.addEventListener("input", () => {
+    settings.clueSize = Number(clueSizeSlider.value);
+    applySettings();
+    saveSettings();
+  });
+
+  gridColorPicker.addEventListener("input", () => {
+    settings.gridColor = gridColorPicker.value;
+    applySettings();
+    saveSettings();
+  });
+
+  clueColorPicker.addEventListener("input", () => {
+    settings.clueColor = clueColorPicker.value;
+    applySettings();
+    saveSettings();
+  });
+
+  gridSwatches.addEventListener("click", e => {
+    const btn = e.target.closest(".swatch-btn");
+    if (!btn) return;
+    settings.gridColor = btn.dataset.color;
+    applySettings();
+    saveSettings();
+  });
+
+  clueSwatches.addEventListener("click", e => {
+    const btn = e.target.closest(".swatch-btn");
+    if (!btn) return;
+    settings.clueColor = btn.dataset.color;
+    applySettings();
+    saveSettings();
+  });
 })();
 </script>
 </body>
